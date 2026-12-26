@@ -4,8 +4,7 @@ name: HihiiPing Android Build
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -21,18 +20,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check project
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Check source
         run: |
           echo "Checking HihiiPing source..."
-          if [ ! -f gradlew ]; then
-            echo "ERROR: Missing Gradle wrapper"
+          find . -maxdepth 3 -type f | head -100
+
+      - name: Check Gradle project
+        run: |
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            echo "ERROR: Missing settings.gradle"
+            exit 1
+          fi
+
+          if [ ! -f build.gradle ] && [ ! -f build.gradle.kts ]; then
+            echo "ERROR: Missing build.gradle"
             exit 1
           fi
 
       - name: Build APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
